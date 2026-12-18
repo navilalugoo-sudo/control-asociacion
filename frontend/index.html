@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Control Financiero de Asociación</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar no-print">
+    <h1>Control financiero y cuotas</h1>
+    <div id="user-info" class="hidden">
+      <span id="user-label"></span>
+      <button id="btn-logout" type="button">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="login-view" class="card narrow">
+      <h2>Iniciar sesión</h2>
+      <form id="login-form">
+        <label>Correo electrónico
+          <input type="email" id="login-correo" required placeholder="admin@asociacion.org" />
+        </label>
+        <label>Contraseña
+          <input type="password" id="login-password" required />
+        </label>
+        <button type="submit">Entrar</button>
+      </form>
+      <p id="login-error" class="error"></p>
+    </section>
+
+    <section id="member-view" class="hidden">
+      <div class="card">
+        <h2 id="socio-titulo">Mi estado de cuenta</h2>
+        <p>Saldo pendiente total: <strong id="socio-saldo">$0.00</strong></p>
+      </div>
+
+      <div class="card">
+        <h3>Mis cargos (Cuotas y Extraordinarios)</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Concepto</th>
+              <th>Monto</th>
+              <th>Pagado</th>
+              <th>Saldo</th>
+              <th>Estatus</th>
+            </tr>
+          </thead>
+          <tbody id="member-cargos-body"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3>Historial de parcialidades</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Cargo</th>
+              <th>Método</th>
+              <th>Referencia</th>
+              <th>Abono</th>
+            </tr>
+          </thead>
+          <tbody id="member-abonos-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="admin-view" class="hidden">
+      <div class="grid-3">
+        <div class="card kpi">
+          <span>Total recaudado</span>
+          <strong id="kpi-recaudado">$0.00</strong>
+        </div>
+        <div class="card kpi">
+          <span>Total gastado</span>
+          <strong id="kpi-gastado">$0.00</strong>
+        </div>
+        <div class="card kpi">
+          <span>Saldo neto disponible</span>
+          <strong id="kpi-neto">$0.00</strong>
+        </div>
+      </div>
+
+      <datalist id="lista-usuarios-admin"></datalist>
+
+      <!-- Selector de movimiento tipo píldora -->
+      <div class="movimientos-bar no-print" role="tablist" aria-label="Movimientos">
+        <button type="button" class="pill-btn active" data-panel="panel-usuario">Agregar usuario</button>
+        <button type="button" class="pill-btn" data-panel="panel-cuotas">Cuotas mensuales</button>
+        <button type="button" class="pill-btn" data-panel="panel-extra">Cargo extraordinario</button>
+        <button type="button" class="pill-btn" data-panel="panel-abono">Registrar abono</button>
+        <button type="button" class="pill-btn" data-panel="panel-egreso">Registrar egreso</button>
+        <button type="button" class="pill-btn" data-panel="panel-corte">Corte de caja</button>
+      </div>
+
+      <!-- 1. Agregar usuario y cargo (incluye tablas solo en este apartado) -->
+      <div id="panel-usuario" class="card movimiento-panel active no-print">
+        <h3>Agregar usuario y cargo</h3>
+        <form id="usuario-form" autocomplete="off">
+          <label>Número de socio (opcional para ADMIN)
+            <input type="text" id="usuario-numero-socio" autocomplete="off" placeholder="SOC-003" />
+          </label>
+          <label>Nombre completo
+            <input type="text" id="usuario-nombre" autocomplete="off" />
+          </label>
+          <label>Correo electrónico
+            <input type="email" id="usuario-correo" autocomplete="off" required placeholder="usuario@correo.com" />
+          </label>
+          <label>Contraseña inicial
+            <input type="password" id="usuario-password" autocomplete="new-password" required minlength="6" />
+          </label>
+          <label>Rol
+            <select id="usuario-rol">
+              <option value="MIEMBRO">MIEMBRO</option>
+              <option value="ADMIN">ADMIN</option>
+            </select>
+          </label>
+          <label>Cuota mensual base
+            <input type="number" id="usuario-cuota" step="0.01" min="0" value="500.00" required />
+          </label>
+
+          <hr />
+          <h4>Cargo / Adeudo Inicial (opcional)</h4>
+
+          <label>Tipo de cargo
+            <select id="usuario-tipo-cargo">
+              <option value="CUOTA_MENSUAL">CUOTA_MENSUAL</option>
+              <option value="EXTRAORDINARIO">EXTRAORDINARIO</option>
+            </select>
+          </label>
+          <label>Concepto del cargo
+            <input type="text" id="usuario-concepto-cargo" placeholder="Cuota Ordinaria Diciembre 2026" />
+          </label>
+          <div class="row">
+            <label>Mes (1-12)
+              <input type="number" id="usuario-mes-cargo" min="1" max="12" value="12" />
+            </label>
+            <label>Año
+              <input type="number" id="usuario-anio-cargo" min="2024" max="2100" value="2026" />
+            </label>
+          </div>
+          <label>Monto total del cargo (0 si entra sin adeudo)
+            <input type="number" id="usuario-monto-cargo" step="0.01" min="0" value="0.00" />
+          </label>
+          <label>Abono inicial (si abonó al registrarse)
+            <input type="number" id="usuario-abono-inicial" step="0.01" min="0" value="0.00" />
+          </label>
+          <label>Método de pago
+            <select id="usuario-metodo-pago">
+              <option value="EFECTIVO">EFECTIVO</option>
+              <option value="TRANSFERENCIA">TRANSFERENCIA</option>
+              <option value="TARJETA">TARJETA</option>
+            </select>
+          </label>
+          <label>Referencia (opcional)
+            <input type="text" id="usuario-referencia" placeholder="REC-005" />
+          </label>
+
+          <button type="submit">Guardar usuario</button>
+        </form>
+
+        <hr />
+
+        <h3>Usuarios registrados</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>No. Socio</th>
+              <th>Nombre</th>
+              <th>Correo</th>
+              <th>Rol</th>
+              <th>Cuota Base</th>
+            </tr>
+          </thead>
+          <tbody id="admin-usuarios-body"></tbody>
+        </table>
+
+        <hr />
+
+        <h3>Todos los cargos</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Socio</th>
+              <th>Tipo</th>
+              <th>Concepto</th>
+              <th>Total</th>
+              <th>Pagado</th>
+              <th>Saldo</th>
+              <th>Estatus</th>
+            </tr>
+          </thead>
+          <tbody id="admin-cargos-body"></tbody>
+        </table>
+      </div>
+
+      <!-- 2. Cuotas mensuales -->
+      <div id="panel-cuotas" class="card movimiento-panel no-print">
+        <h3>Generar cuotas mensuales</h3>
+        <form id="cuota-mensual-form">
+          <label>Mes (1-12)
+            <input type="number" id="cuota-mes" min="1" max="12" value="12" required />
+          </label>
+          <label>Año
+            <input type="number" id="cuota-anio" min="2024" max="2100" value="2026" required />
+          </label>
+          <label>Fecha de vencimiento (opcional)
+            <input type="date" id="cuota-vencimiento" />
+          </label>
+          <button type="submit">Generar cuotas del mes</button>
+        </form>
+      </div>
+
+      <!-- 3. Cargo extraordinario -->
+      <div id="panel-extra" class="card movimiento-panel no-print">
+        <h3>Cargo extraordinario</h3>
+        <form id="cargo-extra-form">
+          <label>Concepto
+            <input type="text" id="extra-concepto" required placeholder="Certificación anual" />
+          </label>
+          <label>Monto total
+            <input type="number" id="extra-monto" step="0.01" min="0.01" required />
+          </label>
+          <label>Miembro (escribe nombre o ID; deja vacío si es para todos)
+            <input
+              type="text"
+              id="extra-usuario"
+              list="lista-usuarios-admin"
+              autocomplete="off"
+              placeholder="Escribe el nombre o ID"
+            />
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="extra-todos" />
+            <span>Aplicar a todos los miembros activos</span>
+          </label>
+          <button type="submit">Emitir cargo extraordinario</button>
+        </form>
+      </div>
+
+      <!-- 4. Registrar abono -->
+      <div id="panel-abono" class="card movimiento-panel no-print">
+        <h3>Registrar abono por usuario</h3>
+        <form id="pago-form">
+          <label>Usuario / ID Miembro
+            <input
+              type="text"
+              id="pago-usuario"
+              list="lista-usuarios-admin"
+              required
+              autocomplete="off"
+              placeholder="Escribe el nombre o ID (ej. Jesus Garcia)"
+            />
+          </label>
+          <p id="pago-cargos-ayuda" class="error"></p>
+          <label>ID Cargo
+            <input type="number" id="pago-cargo" required min="1" placeholder="Ej. 4" />
+          </label>
+          <label>Monto del abono
+            <input type="number" id="pago-monto" required step="0.01" min="0.01" />
+          </label>
+          <label>Método de pago
+            <select id="pago-metodo">
+              <option value="EFECTIVO">EFECTIVO</option>
+              <option value="TRANSFERENCIA">TRANSFERENCIA</option>
+              <option value="TARJETA">TARJETA</option>
+            </select>
+          </label>
+          <label>Referencia
+            <input type="text" id="pago-ref" placeholder="SPEI-12345" />
+          </label>
+          <button type="submit">Guardar abono</button>
+        </form>
+      </div>
+
+      <!-- 5. Registrar egreso -->
+      <div id="panel-egreso" class="card movimiento-panel no-print">
+        <h3>Registrar egreso operativo</h3>
+        <form id="egreso-form">
+          <label>Concepto
+            <input type="text" id="egreso-concepto" required placeholder="Servicio de internet" />
+          </label>
+          <label>Categoría
+            <input type="text" id="egreso-categoria" required placeholder="Servicios" />
+          </label>
+          <label>Monto
+            <input type="number" id="egreso-monto" required step="0.01" min="0.01" />
+          </label>
+          <label>Comprobante
+            <input type="text" id="egreso-ref" placeholder="FAC-009" />
+          </label>
+          <button type="submit">Guardar egreso</button>
+        </form>
+      </div>
+
+      <!-- 6. Corte de caja -->
+      <div id="panel-corte" class="card movimiento-panel">
+        <h3>Corte de caja por rango de fechas</h3>
+        <div class="row no-print">
+          <input type="date" id="corte-inicio" value="2026-11-01" />
+          <input type="date" id="corte-fin" value="2026-12-31" />
+          <button id="btn-corte" type="button">Generar corte</button>
+          <button id="btn-csv" type="button">Exportar CSV</button>
+          <button id="btn-pdf" type="button">Imprimir / PDF</button>
+        </div>
+        <div id="corte-resultado" class="corte-box"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
